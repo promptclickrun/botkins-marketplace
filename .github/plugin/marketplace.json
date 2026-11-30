@@ -24,7 +24,7 @@
     {
       "name": "botkins-hill-climber",
       "description": "Bots that get better with use. Quiet hooks record friction, and optional proactive retros turn it into small, logged improvements without waiting for someone to ask.",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "author": { "name": "Botkins", "url": "https://botkins.app" },
       "homepage": "https://github.com/promptclickrun/botkins-marketplace/tree/main/plugins/botkins-hill-climber",
       "repository": "https://github.com/promptclickrun/botkins-marketplace",
