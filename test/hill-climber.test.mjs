@@ -11,6 +11,7 @@ import { decide, digest, due, ledger, log, markReviewed, pending, reviewerModel,
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const HOOK = join(ROOT, "plugins/botkins-hill-climber/hooks/hill.mjs");
+const SCRIPT = join(ROOT, "plugins/botkins-hill-climber/skills/hill-climb-retro/scripts/hill.mjs");
 const HELPER = join(ROOT, "plugins/botkins-hill-climber/skills/hill-climb-retro/scripts/hill.mjs");
 const SCHEDULER = join(ROOT, "plugins/botkins-hill-climber/skills/hill-climb-retro/scripts/schedule.mjs");
 const tmp = () => mkdtempSync(join(tmpdir(), "hill-"));
@@ -93,6 +94,19 @@ test("the proactive retro does not turn its own failures into new review work", 
     execFileSync(process.execPath, [HOOK, event], { env, input });
   }
   assert.equal(pending(dir, "b1").total, 0);
+});
+
+test("the plugin stands down when Botkins records self-improvement itself", () => {
+  const dir = tmp();
+  const root = tmp();
+  const input = JSON.stringify({ botId: "b1", chatId: "c1", prompt: "No, that's wrong. Always use Central time." });
+  execFileSync(process.execPath, [HOOK, "userPromptSubmitted"], { env: { BOTKINS_DIR: root, PLUGIN_DATA: dir, BOTKINS_CORE_HILL_CLIMBER: "1" }, input });
+  assert.equal(existsSync(join(dir, "signals.jsonl")), false);
+  mkdirSync(join(root, "hill-climber", "b1"), { recursive: true });
+  writeFileSync(join(root, "hill-climber", "b1", "signals.jsonl"), "");
+  const out = JSON.parse(execFileSync(process.execPath, [SCRIPT, "wake", "--bot", "b1"], { env: { BOTKINS_DIR: root, PLUGIN_DATA: dir } }).toString());
+  assert.equal(out.wakeAgent, false);
+  assert.match(out.reason, /Botkins self-improvement/);
 });
 
 test("scrub removes credentials before they reach disk", () => {

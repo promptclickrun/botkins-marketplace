@@ -2,7 +2,7 @@
 // Hill Climber helper for the skills. Reads the signals the hooks recorded, digests a Copilot
 // session transcript, and keeps a ledger of every self-improvement change so it can be reviewed
 // or reverted. Local files only, no network.
-import { appendFileSync, existsSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -270,6 +270,16 @@ export function due(dir, bot, opts = {}) {
   return { due: p.total >= 5 || ready > 0, pendingSignals: p.total, changesToDecide: ready, changesWaiting: scored.length - ready };
 }
 
+/** Botkins 0.18+ records and reviews signals itself; a fresh core signal file means it is on for this bot. */
+export function coreRecording(root, bot, now = Date.now()) {
+  if (!root || !/^[a-z0-9_-]{1,200}$/i.test(bot ?? "")) return false;
+  try {
+    return now - statSync(join(root, "hill-climber", bot, "signals.jsonl")).mtimeMs < 7 * DAY;
+  } catch {
+    return false;
+  }
+}
+
 function wake(dir, bot, now = Date.now()) {
   if (!/^[a-z0-9_-]{1,200}$/i.test(bot ?? "")) throw new Error("wake requires a Botkins bot ID");
   if (!dir) return { wakeAgent: false, reason: "no Hill Climber data" };
@@ -371,6 +381,7 @@ function main() {
       if (!bot) throw new Error("--bot is required");
       return print(dir ? due(dir, bot) : { due: false, pendingSignals: 0, changesToDecide: 0, changesWaiting: 0 });
     case "wake":
+      if (coreRecording(root, bot)) return process.stdout.write(JSON.stringify({ wakeAgent: false, reason: "Botkins self-improvement handles this bot" }) + "\n");
       return process.stdout.write(JSON.stringify(wake(dir, bot)) + "\n");
     default:
       return print(USAGE);

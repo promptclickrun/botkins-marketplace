@@ -203,7 +203,8 @@ export function handle(evt, input, dir, { now = Date.now(), nudges = true } = {}
 
 async function main() {
   const dir = process.env.PLUGIN_DATA || process.env.CLAUDE_PLUGIN_DATA;
-  if (!dir) return;
+  // Botkins records self-improvement signals itself for this bot; recording here too would count them twice.
+  if (!dir || process.env.BOTKINS_CORE_HILL_CLIMBER === "1") return;
   let raw = "";
   for await (const chunk of process.stdin) raw += chunk;
   let input = {};
