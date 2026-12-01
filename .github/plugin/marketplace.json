@@ -37,6 +37,14 @@
   ],
   "agents": [
     {
+      "name": "sir-botkins",
+      "source": "./agents/sir-botkins.json",
+      "category": "productivity",
+      "version": "1.0.0",
+      "keywords": ["agent designer", "bot builder", "agents", "skills", "routines", "templates", "personas", "workflows"],
+      "author": { "name": "Botkins", "url": "https://botkins.app" }
+    },
+    {
       "name": "inbox-sorter",
       "source": "./agents/inbox-sorter.json",
       "category": "productivity",

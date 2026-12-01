@@ -43,6 +43,7 @@ An agent template is a bot ready to be made: a name, a role, instructions and a 
 
 | Agent | What it does | Category |
 | --- | --- | --- |
+| [Sir Botkins](agents/sir-botkins.json) | Mad-scientist agent designer that asks a few quick preference questions, builds focused Botkins agents with clean tool scopes and explicit anti-jobs, and verifies them live. | productivity |
 | [Sorter](agents/inbox-sorter.json) | Sorts your inbox into what needs a reply and what can wait, and drafts replies for you to approve | productivity |
 | [Chief](agents/weekly-chief.json) | Weekly review: what got done, what slipped, and the three things that matter next | productivity |
 | [Briefer](agents/meeting-briefer.json) | A one-page brief before a meeting, and decisions and action items after it | work |
