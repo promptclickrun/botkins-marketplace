@@ -49,4 +49,4 @@ if (errors.length) {
   console.error(errors.map((e) => `- ${e}`).join("\n"));
   process.exit(1);
 }
-console.log(`OK: ${names.size} plugin(s), ${agents.names.size} agent template(s), ${v2.counts.skills} skill(s), ${v2.counts.packs} pack(s), ${v2.counts.templates} v3 template(s)`);
+console.log(`OK: ${names.size} plugin(s), ${agents.names.size} agent template(s), ${v2.counts.skills} skill(s), ${v2.counts.packs} pack(s), ${v2.counts.templates} v3 template(s), ${v2.counts.personalities} personality(ies)`);

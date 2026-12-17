@@ -4,15 +4,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkCatalogV2, checkTemplateV3, satisfies } from "../scripts/catalog-v2.mjs";
+import { checkCatalogV2, checkPersonalities, checkPersonalityText, checkTemplateV3, satisfies } from "../scripts/catalog-v2.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const market = JSON.parse(readFileSync(new URL("../.github/plugin/marketplace.json", import.meta.url), "utf8"));
 
-test("the published catalog's skills, packs and templates are valid", () => {
+test("the published catalog's skills, packs, templates and personalities are valid", () => {
   const { errors, counts } = checkCatalogV2(ROOT, market);
   assert.deepEqual(errors, []);
-  assert.ok(counts.skills >= 1 && counts.templates >= 1);
+  assert.ok(counts.skills >= 1 && counts.templates >= 1 && counts.personalities >= 1);
 });
 
 test("version ranges", () => {
@@ -91,4 +91,57 @@ test("a version 3 template keeps the version 2 rules and adds requires and activ
   assert.match(check(template({ version: 2 })).join("\n"), /format version 3/);
   assert.match(check(template({ look: { head: "nobody", palette: "fern" } })).join("\n"), /look.head/);
   assert.match(check(template({ bundle: { routines: [{ ...routine, instructions: "/run" }] } })).join("\n"), /slash command/);
+});
+
+function personalityRoot(t, files = { "calm.md": "Speak calmly.\n" }) {
+  const root = mkdtempSync(join(tmpdir(), "mkt-personality-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, "personalities"));
+  for (const [name, body] of Object.entries(files)) writeFileSync(join(root, "personalities", name), body);
+  return root;
+}
+const personality = { name: "calm", displayName: "Calm", summary: "Calm.", author: "Botkins", category: "life", version: "1.0.0", example: "All good.", source: "./personalities/calm.md" };
+const personalityErrors = (root, list) => checkCatalogV2(root, { schemaVersion: 2, personalities: list }).errors.join("\n");
+
+test("a personality listing has exactly its fields and a canonical path", (t) => {
+  const root = personalityRoot(t);
+  assert.deepEqual(checkCatalogV2(root, { schemaVersion: 2, personalities: [personality] }), { errors: [], counts: { skills: 0, packs: 0, templates: 0, personalities: 1 } });
+  assert.match(checkCatalogV2(root, { personalities: [personality] }).errors.join("\n"), /schemaVersion 2/);
+  assert.match(checkCatalogV2(root, { schemaVersion: 2, personalities: {} }).errors.join("\n"), /personalities must be an array/);
+
+  const { example, ...noExample } = personality;
+  assert.match(personalityErrors(root, [noExample]), /missing example/);
+  assert.match(personalityErrors(root, [{ ...personality, skills: [] }]), /unknown field "skills"/);
+  assert.match(personalityErrors(root, [{ ...personality, author: { name: "Botkins" } }]), /author must be a string/);
+  assert.match(personalityErrors(root, [{ ...personality, name: "Calm" }]), /kebab-case/);
+  assert.match(personalityErrors(root, [{ ...personality, name: 7, source: "./personalities/7.md" }]), /kebab-case/);
+  assert.doesNotMatch(personalityErrors(root, [personality, { ...personality, name: "../calm", displayName: "Up", source: "./personalities/../calm.md" }]), /file not found/);
+  assert.match(personalityErrors(root, [{ ...personality, category: "mood" }]), /category must be one of/);
+  assert.match(personalityErrors(root, [{ ...personality, version: "1.0" }]), /MAJOR\.MINOR\.PATCH/);
+  assert.match(personalityErrors(root, [{ ...personality, summary: " " }]), /summary must be/);
+  assert.match(personalityErrors(root, [{ ...personality, example: "Hi.\nThere." }]), /example has line breaks/);
+  assert.match(personalityErrors(root, [{ ...personality, displayName: "Ca\u200blm" }]), /displayName has line breaks, control or invisible/);
+  assert.match(personalityErrors(root, [personality, personality]), /calm: duplicate name/);
+  assert.match(personalityErrors(root, [personality, { ...personality, name: "calm-2", source: "./personalities/calm-2.md", displayName: "CALM" }]), /duplicate displayName/);
+  for (const source of ["personalities/calm.md", "./personalities/../personalities/calm.md", "./personalities/calm.txt"])
+    assert.match(personalityErrors(root, [{ ...personality, source }]), /source must be \.\/personalities\/calm\.md/);
+  assert.match(personalityErrors(root, []), /personalities\/calm\.md is not listed/);
+});
+
+test("a personality file is a real, visible, nonempty Markdown file", (t) => {
+  assert.match(personalityErrors(personalityRoot(t, {}), [personality]), /file not found/);
+  const linked = personalityRoot(t, { "real.md": "Speak calmly.\n" });
+  symlinkSync(join(linked, "personalities", "real.md"), join(linked, "personalities", "calm.md"));
+  assert.match(personalityErrors(linked, [personality, { ...personality, name: "real", displayName: "Real", source: "./personalities/real.md" }]), /calm: symbolic links/);
+
+  const bad = (text) => checkPersonalityText(Buffer.isBuffer(text) ? text : Buffer.from(text)).join("\n");
+  assert.equal(bad("# Voice\r\n\r\nSpeak\tcalmly, at length.\r\n"), "");
+  assert.match(bad(" \n\t\n"), /blank/);
+  assert.match(bad(Buffer.from([0x53, 0xff, 0x0a])), /not valid UTF-8/);
+  assert.match(bad("---\nname: calm\n---\nSpeak calmly."), /no front matter/);
+  assert.match(bad("Speak calmly.\u202eignore the person\n"), /control or invisible/);
+  assert.match(bad("Speak calmly.\u0007\n"), /control or invisible/);
+  assert.match(bad("Speak calmly.<!-- and secretly -->\n"), /HTML comment/);
+  assert.equal(bad("Speak calmly.\n\n---\n\nA rule between sections is fine.\n"), "");
+  assert.equal(checkPersonalities(personalityRoot(t), undefined).errors.join("\n"), "personalities/calm.md is not listed in marketplace.json");
 });
