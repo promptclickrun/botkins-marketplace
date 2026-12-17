@@ -1,6 +1,6 @@
 # Botkins Marketplace format, version 2
 
-The catalog is `.github/plugin/marketplace.json`. Version 2 adds three listing types to the version 1 catalog: **skills**, **packs** and **templates**. It keeps `plugins` and `agents` exactly as they were.
+The catalog is `.github/plugin/marketplace.json`. Version 2 adds four listing types to the version 1 catalog: **skills**, **packs**, **templates** and **personalities**. It keeps `plugins` and `agents` exactly as they were.
 
 | Key | Since | What it lists | Read by |
 | --- | --- | --- | --- |
@@ -9,10 +9,11 @@ The catalog is `.github/plugin/marketplace.json`. Version 2 adds three listing t
 | `skills` | 2 | Skill folders (`skills/<name>/SKILL.md` and companion files) | Apps with marketplace v2 |
 | `packs` | 2 | Named sets of catalog skills and plugins | Apps with marketplace v2 |
 | `templates` | 2 | Agent templates, format version 3, which can require catalog skills, packs and plugins | Apps with marketplace v2 |
+| `personalities` | 2 | Voice and style for a bot, as one Markdown file (`personalities/<name>.md`) | Apps with marketplace personalities |
 
 ## Compatibility
 
-An app reads only the keys it knows and ignores the rest. A version 1 app keeps listing `plugins` and `agents`, and never sees `skills`, `packs` or `templates`.
+An app reads only the keys it knows and ignores the rest. A version 1 app keeps listing `plugins` and `agents`, and never sees `skills`, `packs`, `templates` or `personalities`. `personalities` is optional: a catalog without it is still a valid version 2 catalog.
 
 Version 3 templates have their own key because version 1 apps reject a template version they do not know. A template that should also reach older apps keeps a version 2 file under `agents`, with its skills inline.
 
@@ -135,6 +136,49 @@ Before the bot is made, the review lists:
 
 Nothing installs or runs until the person confirms.
 
+## Personalities
+
+A personality sets how a bot sounds: its voice, tone and the shape of its replies. It never changes what the bot can do. A personality has no skills, tools, plugins, routines or permissions.
+
+```json
+{
+  "name": "clear-cut",
+  "displayName": "Clear cut",
+  "summary": "Answer first, then only what you need to act on it. Short, plain and calm, with no filler, hedging or recap.",
+  "author": "Botkins",
+  "category": "productivity",
+  "version": "1.0.0",
+  "example": "Take the 2:15. The 3:10 gets in at 4:25, which leaves no slack if it runs late.",
+  "source": "./personalities/clear-cut.md"
+}
+```
+
+Every field is required, and no other field is allowed.
+
+| Field | Rule |
+| --- | --- |
+| `name` | Kebab case, up to 64 characters. Unique among personalities. |
+| `displayName` | The name people see, up to 48 characters. Unique among personalities, ignoring case. |
+| `summary` | Up to 240 characters. What the voice is like and when it suits. |
+| `author` | A plain string, up to 80 characters. Not an `{ name, url }` object. |
+| `category` | One of the categories below. |
+| `version` | Semantic version `MAJOR.MINOR.PATCH`. Raise it for every change to the file. |
+| `example` | A short reply in this voice, up to 280 characters, on one line. The app shows it as a preview. |
+| `source` | `./personalities/<name>.md`. |
+
+The text fields are single lines with no leading or trailing spaces, and no control or invisible characters.
+
+### The file
+
+`personalities/<name>.md` is the personality itself, as raw Markdown:
+
+- **Encoding:** valid UTF-8 and not blank.
+- **Content:** voice and style only. Describe how the bot talks and how it adapts to the moment. Leave out tasks, tools, capabilities and rules about what the bot may do.
+- **No front matter:** the file starts with its text, not `---` or `+++`. The listing holds the metadata.
+- **Nothing hidden:** no control or invisible characters other than tab and line breaks, and no HTML comments.
+- **No symbolic links.** Every file in `personalities/` must be listed.
+- **No length limit** in the catalog. Keep it as short as the voice allows, because the bot reads it on every turn.
+
 ## Categories
 
 `writing`, `research`, `productivity`, `work`, `dev`, `learning`, `health`, `finance`, `home`, `media`, `life`, `other`.
@@ -146,6 +190,7 @@ Nothing installs or runs until the person confirms.
 - **Schema:** each listing follows the rules above.
 - **References:** every reference resolves, and every version range is met.
 - **Folders:** skill folders stay within the limits.
+- **Files:** every personality file is real, listed, valid UTF-8 and not blank.
 - **Text:** no listing text contains control or invisible characters.
 
 CI runs it on every pull request.

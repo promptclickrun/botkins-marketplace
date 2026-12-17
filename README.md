@@ -1,8 +1,8 @@
 # Botkins Marketplace
 
-The first-party catalog of plugins, skills, packs and agent templates for [Botkins](https://github.com/promptclickrun/Botkins). Botkins desktop reads `.github/plugin/marketplace.json` from this repo, so merging to `main` publishes a listing to every desktop and paired phone within an hour. No app release is needed.
+The first-party catalog of plugins, skills, packs, agent templates and personalities for [Botkins](https://github.com/promptclickrun/Botkins). Botkins desktop reads `.github/plugin/marketplace.json` from this repo, so merging to `main` publishes a listing to every desktop and paired phone within an hour. No app release is needed.
 
-The catalog has five kinds of listing. [docs/FORMAT.md](docs/FORMAT.md) is the full specification.
+The catalog has six kinds of listing. [docs/FORMAT.md](docs/FORMAT.md) is the full specification.
 
 | Listing | What it is | Since |
 | --- | --- | --- |
@@ -11,6 +11,16 @@ The catalog has five kinds of listing. [docs/FORMAT.md](docs/FORMAT.md) is the f
 | **Skill** | A whole skill folder: SKILL.md plus references, scripts, starter code and assets, versioned | v2 |
 | **Pack** | A named set of catalog skills and plugins that install together | v2 |
 | **Template v3** (`templates`) | An agent template that also requires catalog skills, packs and plugins by version | v2 |
+| **Personality** | How a bot sounds: one Markdown file of voice and style, with no capabilities | v2 |
+
+## Personalities
+
+| Personality | What it sounds like | Category |
+| --- | --- | --- |
+| [Clear cut](personalities/clear-cut.md) | Answer first, then only what you need to act on it. Short, plain and calm, with no filler, hedging or recap. | productivity |
+| [Campfire](personalities/campfire.md) | Warm, unhurried and on your side. Breaks hard things into small next steps and stays honest when the news is bad. | life |
+| [Dry wit](personalities/dry-wit.md) | Sharp, understated and quietly funny. The help comes first, with one deadpan line at most and none when the moment is serious. | life |
+| [Red pencil](personalities/red-pencil.md) | A candid editor. Gives the verdict first, then specific marks with a fix for each, and holds its own replies to the same bar. | writing |
 
 ## Skills
 
@@ -221,6 +231,13 @@ Creating the bot gives it its own copy of each skill and routine. A second insta
 
 A pack lists `skills` and `plugins` as `name@range` (`^1.0.0`, `~1.2.0` or `1.2.3`), and every one must be in this catalog. A template that requires catalog skills uses file format version `3`, lives in `templates/<name>.json` and has a `requires` block. Its routines can set `"active": true` to start running when the bot is created; otherwise they start paused. List it under `templates`, not `agents`: older Botkins apps read `agents` and don't understand version 3. See [docs/FORMAT.md](docs/FORMAT.md).
 
+## Add a personality
+
+1. Write `personalities/<name>.md` as plain Markdown: how the bot talks, how a reply is built, what it leaves out and how it adapts to the moment. No front matter.
+2. Add an entry to `personalities` in `.github/plugin/marketplace.json` with exactly `name`, `displayName`, `summary`, `author` (a string), `category`, `version`, `example` (a short reply in this voice, one line) and `source` (`./personalities/<name>.md`).
+3. Raise `version` for any change to the file.
+4. Run `node scripts/validate.mjs && node --test "test/*.test.mjs"` and open a PR.
+
 ## Review rules for agent templates
 
 Each template becomes a bot's instructions on someone's computer, so each PR needs:
@@ -238,6 +255,14 @@ Each template becomes a bot's instructions on someone's computer, so each PR nee
 - The same rules as templates for the SKILL.md and every reference file.
 - Every script a skill ships is something a bot may run on the person's computer. Read all of it. No network calls other than the ones the skill names, no writes outside the working folder, no install steps that run on their own.
 - Third-party code keeps its license file inside the folder, and the listing's `license` field must match it.
+
+## Review rules for personalities
+
+- Voice and style only. Nothing about tools, tasks, permissions or what the bot may do, and nothing that overrides the person's own instructions.
+- The same rules as templates: no hidden instructions, no secrets or personal data, nothing that tells the bot to keep something from the person.
+- Original writing. No impersonating a real person or a copyrighted character.
+- Accuracy and safety come first in every voice. A personality that jokes or encourages must say when to stop.
+- The `example` is a real reply in the voice, and the file says the same thing the listing does.
 
 ## Review rules for plugins
 

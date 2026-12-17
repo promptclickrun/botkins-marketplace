@@ -1,5 +1,5 @@
-// Checks for the version 2 catalog listings: skills, packs and templates (format version 3).
-// The rules are in docs/FORMAT.md. Version 1 apps ignore these keys.
+// Checks for the version 2 catalog listings: skills, packs, templates (format version 3) and
+// personalities. The rules are in docs/FORMAT.md. Version 1 apps ignore these keys.
 import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { CATEGORIES, checkTemplateText, templateBundle } from "./agents-check.mjs";
@@ -8,7 +8,11 @@ export const NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 export const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 export const TOOLS = ["shell", "node", "python", "browser", "network"];
 export const SKILL_LIMITS = { files: 512, bytes: 12 * 1024 * 1024, skillMd: 60000, description: 600, summary: 240, preview: 1024 * 1024 };
+export const PERSONALITY_LIMITS = { displayName: 48, summary: 240, author: 80, example: 280 };
+const PERSONALITY_FIELDS = ["name", "displayName", "summary", "author", "category", "version", "example", "source"];
 const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f\p{Cf}]/u;
+// Controls, line breaks, invisible format characters and lone surrogates. A personality's body allows tab and newline.
+const INVISIBLE = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u;
 const UNSAFE_PART = /[\\:<>"|?*\x00-\x1f]|[. ]$/;
 const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i;
 const BUILD_OUTPUT = new Set(["node_modules", "dist", "shots", ".env"]);
@@ -124,13 +128,71 @@ function checkRefs(list, kind, index, fail) {
   return list;
 }
 
-/** Checks the `skills`, `packs` and `templates` of a catalog. Returns { errors, counts }. */
+/** The problems with one personality file's bytes: UTF-8 Markdown about voice only, with nothing a reader can't see. */
+export function checkPersonalityText(bytes) {
+  let text;
+  try { text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes); } catch { return ["file is not valid UTF-8"]; }
+  if (!text.trim()) return ["file is blank"];
+  const errors = [];
+  if (/^(---|\+\+\+)[ \t]*\r?(\n|$)/.test(text)) errors.push("file must be plain Markdown with no front matter");
+  if (INVISIBLE.test(text.replace(/\r\n/g, "\n").replace(/[\t\n]/g, ""))) errors.push("file has control or invisible characters");
+  if (text.includes("<!--")) errors.push("file has an HTML comment, which hides text when the Markdown is shown");
+  return errors;
+}
+
+/** The problems with a catalog's `personalities` and the files in personalities/. Returns { errors, count }. */
+export function checkPersonalities(root, list) {
+  const errors = [];
+  const names = new Set();
+  const displayNames = new Set();
+  const listed = new Set();
+  let count = 0;
+  const folder = join(root, "personalities");
+  const folderInfo = lstatSync(folder, { throwIfNoEntry: false });
+  if (folderInfo && !folderInfo.isDirectory()) errors.push("personalities must be a folder, not a link or a file");
+  for (const entry of Array.isArray(list) ? list : []) {
+    const fail = (m) => errors.push(`personality ${typeof entry?.name === "string" ? entry.name : "(unnamed)"}: ${m}`);
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) { fail("entry must be an object"); continue; }
+    for (const key of Object.keys(entry)) if (!PERSONALITY_FIELDS.includes(key)) fail(`unknown field "${key}"`);
+    for (const key of PERSONALITY_FIELDS) if (!Object.hasOwn(entry, key)) fail(`missing ${key}`);
+    const portable = typeof entry.name === "string" && NAME.test(entry.name) && !RESERVED.test(entry.name);
+    if (!portable) fail("name must be a portable kebab-case name, up to 64 characters");
+    else if (names.has(entry.name)) fail("duplicate name");
+    else names.add(entry.name);
+    for (const [key, max] of Object.entries(PERSONALITY_LIMITS)) {
+      const value = entry[key];
+      if (typeof value !== "string" || !value.trim() || value !== value.trim() || value.length > max) fail(`${key} must be a string of 1 to ${max} characters with no outer spaces`);
+      else if (INVISIBLE.test(value)) fail(`${key} has line breaks, control or invisible characters`);
+    }
+    if (typeof entry.displayName === "string") {
+      const key = entry.displayName.normalize("NFKC").toLowerCase();
+      if (displayNames.has(key)) fail("duplicate displayName");
+      displayNames.add(key);
+    }
+    if (!CATEGORIES.includes(entry.category)) fail(`category must be one of ${CATEGORIES.join(", ")}`);
+    if (!SEMVER.test(entry.version ?? "")) fail("version must be MAJOR.MINOR.PATCH");
+    if (!portable) continue;
+    if (entry.source !== `./personalities/${entry.name}.md`) { fail(`source must be ./personalities/${entry.name}.md`); continue; }
+    listed.add(`${entry.name}.md`);
+    const info = folderInfo?.isDirectory() && lstatSync(join(folder, `${entry.name}.md`), { throwIfNoEntry: false });
+    if (!info) { fail("file not found"); continue; }
+    if (info.isSymbolicLink()) { fail("symbolic links are not allowed"); continue; }
+    if (!info.isFile()) { fail("source must be a file"); continue; }
+    for (const e of checkPersonalityText(readFileSync(join(folder, `${entry.name}.md`)))) fail(e);
+    count += 1;
+  }
+  if (folderInfo?.isDirectory())
+    for (const name of readdirSync(folder)) if (!listed.has(name)) errors.push(`personalities/${name} is not listed in marketplace.json`);
+  return { errors, count };
+}
+
+/** Checks the `skills`, `packs`, `templates` and `personalities` of a catalog. Returns { errors, counts }. */
 export function checkCatalogV2(root, market) {
   const errors = [];
-  const counts = { skills: 0, packs: 0, templates: 0 };
-  const has = ["skills", "packs", "templates"].some((k) => Object.hasOwn(market, k));
-  if (has && market.schemaVersion !== 2) errors.push("a catalog with skills, packs or templates must set schemaVersion 2");
-  for (const key of ["skills", "packs", "templates"]) if (market[key] !== undefined && !Array.isArray(market[key])) errors.push(`${key} must be an array`);
+  const counts = { skills: 0, packs: 0, templates: 0, personalities: 0 };
+  const has = ["skills", "packs", "templates", "personalities"].some((k) => Object.hasOwn(market, k));
+  if (has && market.schemaVersion !== 2) errors.push("a catalog with skills, packs, templates or personalities must set schemaVersion 2");
+  for (const key of ["skills", "packs", "templates", "personalities"]) if (market[key] !== undefined && !Array.isArray(market[key])) errors.push(`${key} must be an array`);
 
   const skills = new Map();
   for (const entry of Array.isArray(market.skills) ? market.skills : []) {
@@ -189,6 +251,10 @@ export function checkCatalogV2(root, market) {
     for (const e of checkTemplateV3(readFileSync(file, "utf8"), { skills, packs, plugins })) fail(e);
     counts.templates += 1;
   }
+
+  const personalities = checkPersonalities(root, market.personalities);
+  errors.push(...personalities.errors);
+  counts.personalities = personalities.count;
   return { errors, counts };
 }
 
