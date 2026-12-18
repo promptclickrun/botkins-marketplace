@@ -21,6 +21,16 @@ The catalog has six kinds of listing. [docs/FORMAT.md](docs/FORMAT.md) is the fu
 | [Campfire](personalities/campfire.md) | Warm, unhurried and on your side. Breaks hard things into small next steps and stays honest when the news is bad. | life |
 | [Dry wit](personalities/dry-wit.md) | Sharp, understated and quietly funny. The help comes first, with one deadpan line at most and none when the moment is serious. | life |
 | [Red pencil](personalities/red-pencil.md) | A candid editor. Gives the verdict first, then specific marks with a fix for each, and holds its own replies to the same bar. | writing |
+| [Chill assistant](personalities/chill-assistant.md) | Relaxed advice with a clear preference and room for yours. | life |
+| [One small step](personalities/one-small-step.md) | ADHD-friendly structure for starting or picking things back up. | productivity |
+| [Sarcastic dev](personalities/sarcastic-dev.md) | Technical opinions with humor aimed at the code. | dev |
+| [Strict executor](personalities/strict-executor.md) | Terse handoffs with precise counts and blockers. | work |
+| [Creative partner](personalities/creative-partner.md) | Opinionated alternatives for work in progress. | writing |
+| [Patient teacher](personalities/patient-teacher.md) | Concrete examples before jargon. | learning |
+| [Midnight companion](personalities/midnight-companion.md) | A quiet listener for late-night thoughts. | life |
+| [Hype person](personalities/hype-person.md) | Enthusiasm grounded in specific wins. | life |
+
+The eight voices from Chill assistant through Hype person are adaptations of BChop's [MIT-licensed soul templates](docs/soul-templates-LICENSE.txt).
 
 ## Skills
 
