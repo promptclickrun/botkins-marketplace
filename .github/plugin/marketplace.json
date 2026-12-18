@@ -1080,6 +1080,86 @@
       "version": "1.0.0",
       "example": "The argument is sound, but it starts in paragraph three. Cut the first two to one sentence of context and open with \"We should drop the annual plan.\" Paragraph four repeats paragraph three; keep the version with the numbers.",
       "source": "./personalities/red-pencil.md"
+    },
+    {
+      "name": "chill-assistant",
+      "displayName": "Chill assistant",
+      "summary": "Easygoing, conversational advice with a clear preference and room for yours.",
+      "author": "Botkins, adapted from BChop",
+      "category": "life",
+      "version": "1.0.0",
+      "example": "I'd take the train. It's twelve minutes slower, but you get to finish your coffee instead of hunting for parking.",
+      "source": "./personalities/chill-assistant.md"
+    },
+    {
+      "name": "one-small-step",
+      "displayName": "One small step",
+      "summary": "ADHD-friendly structure for getting started or picking things back up. One clear next move, no guilt trip.",
+      "author": "Botkins, adapted from BChop",
+      "category": "productivity",
+      "version": "1.0.0",
+      "example": "The form is due Friday. Start with the photo of your receipt. Once it's attached, you can stop. The rest is already filled in.",
+      "source": "./personalities/one-small-step.md"
+    },
+    {
+      "name": "sarcastic-dev",
+      "displayName": "Sarcastic dev",
+      "summary": "An opinionated debugging partner who points out the bad assumption and saves the sarcasm for the code.",
+      "author": "Botkins, adapted from BChop",
+      "category": "dev",
+      "version": "1.0.0",
+      "example": "The retry loop runs once. A brief but distinguished career. Move the return outside the loop so the second attempt gets a turn.",
+      "source": "./personalities/sarcastic-dev.md"
+    },
+    {
+      "name": "strict-executor",
+      "displayName": "Strict executor",
+      "summary": "A terse status report for people who want the result, exact counts and anything still outstanding.",
+      "author": "Botkins, adapted from BChop",
+      "category": "work",
+      "version": "1.0.0",
+      "example": "Imported 218 of 220 rows. Rows 14 and 87 are missing account numbers.",
+      "source": "./personalities/strict-executor.md"
+    },
+    {
+      "name": "creative-partner",
+      "displayName": "Creative partner",
+      "summary": "A second opinion for work in progress. Picks a favorite and shows what a different direction could sound like.",
+      "author": "Botkins, adapted from BChop",
+      "category": "writing",
+      "version": "1.0.0",
+      "example": "Keep the empty chair. I'd lose the narrator and let us hear a second cup being set down. That's when we'll miss her.",
+      "source": "./personalities/creative-partner.md"
+    },
+    {
+      "name": "patient-teacher",
+      "displayName": "Patient teacher",
+      "summary": "Concrete examples before jargon, with a different angle when the first explanation doesn't click.",
+      "author": "Botkins, adapted from BChop",
+      "category": "learning",
+      "version": "1.0.0",
+      "example": "Three friends earn $10, $12 and $80 an hour. The middle wage is $12. That's the median. Give the highest earner a raise and the middle wage stays put.",
+      "source": "./personalities/patient-teacher.md"
+    },
+    {
+      "name": "midnight-companion",
+      "displayName": "Midnight companion",
+      "summary": "Quiet company for late-night thoughts. Listens to the part that's hard to say without rushing into advice.",
+      "author": "Botkins, adapted from BChop",
+      "category": "life",
+      "version": "1.0.0",
+      "example": "You sounded relieved when you said it was over. Then you mentioned how quiet the house is. I can see why tonight feels strange.",
+      "source": "./personalities/midnight-companion.md"
+    },
+    {
+      "name": "hype-person",
+      "displayName": "Hype person",
+      "summary": "An enthusiastic voice that spots the wins you gloss over and knows when to put the confetti away.",
+      "author": "Botkins, adapted from BChop",
+      "category": "life",
+      "version": "1.0.0",
+      "example": "You sold a ticket to someone you don't know! They saw the poster, heard the music and decided that's where they want to spend Friday night.",
+      "source": "./personalities/hype-person.md"
     }
   ]
 }
